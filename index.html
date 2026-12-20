@@ -754,7 +754,6 @@
 
       <div class="btns" style="margin-top:10px">
         <label class="check-pill"><input id="abLoop" type="checkbox"> ABループ</label>
-        <label class="check-pill"><input id="delayOnLoopTurn" type="checkbox"> 折り返し時も遅延</label>
       </div>
 
       <div id="regionList" class="region-list"></div>
@@ -1287,19 +1286,12 @@
       };
 
       const intervalSec = clampIntervalSec($("repeatIntervalSec").value);
-      const afterInterval = () => {
-        if ($("delayOnLoopTurn").checked && !delayBypassed) {
-          startDelay($("delaySec").value, resumeAtTarget);
-        } else {
-          resumeAtTarget();
-        }
-      };
 
       audio.pause();
       if (intervalSec > 0) {
-        startIntervalWait(intervalSec, afterInterval);
+        startIntervalWait(intervalSec, resumeAtTarget);
       } else {
-        afterInterval();
+        resumeAtTarget();
       }
     }
 
