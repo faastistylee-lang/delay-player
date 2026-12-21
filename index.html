@@ -327,6 +327,13 @@
       box-shadow: 0 0 14px rgba(239, 68, 68, 0.22);
     }
 
+    .toggle-btn.ab-active {
+      background: rgba(34, 211, 238, 0.18);
+      color: #a5f3fc;
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
+    }
+
     /* Speed Card */
     .speed-top {
       display: flex;
@@ -628,12 +635,18 @@
       display: block;
     }
 
-    .yoyo-spin {
+    .yoyo-spin-front {
       animation: yoyoSpin 0.55s linear infinite;
       animation-play-state: paused;
     }
 
-    .yoyo-icon.is-playing .yoyo-spin {
+    .yoyo-spin-back {
+      animation: yoyoSpin 0.85s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .yoyo-icon.is-playing .yoyo-spin-front,
+    .yoyo-icon.is-playing .yoyo-spin-back {
       animation-play-state: running;
     }
 
@@ -799,7 +812,7 @@
       </div>
 
       <div class="btns" style="margin-top:10px">
-        <label class="check-pill"><input id="abLoop" type="checkbox"> ABループ</label>
+        <button id="abLoopBtn" type="button" class="toggle-btn" aria-pressed="false">ABループ: OFF</button>
       </div>
 
       <div id="regionList" class="region-list"></div>
@@ -837,28 +850,46 @@
         <div id="yoyoIcon" class="yoyo-icon" aria-hidden="true">
           <svg viewBox="0 0 64 64">
             <defs>
-              <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-                <stop offset="50%" stop-color="#94a3b8" stop-opacity="0.75"/>
-                <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.7"/>
+              <linearGradient id="backRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#1e293b" stop-opacity="0.9"/>
               </linearGradient>
-              <radialGradient id="coreGrad" cx="50%" cy="50%" r="55%">
-                <stop offset="0%" stop-color="#0b0d12"/>
-                <stop offset="68%" stop-color="#283040"/>
-                <stop offset="100%" stop-color="#cbd5e1"/>
+              <linearGradient id="frontRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+                <stop offset="52%" stop-color="#cbd5e1" stop-opacity="0.78"/>
+                <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.82"/>
+              </linearGradient>
+              <radialGradient id="cupFaceGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="55%" stop-color="#111622"/>
+                <stop offset="100%" stop-color="#07090d"/>
               </radialGradient>
             </defs>
 
-            <line x1="32" y1="0" x2="32" y2="12" stroke="#e5e7eb" stroke-width="1.6" stroke-dasharray="2 1.2" opacity="0.8"/>
-            <circle cx="32" cy="34" r="22" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="1.5"/>
+            <!-- ストリング（ブリッジ上端へ） -->
+            <line x1="36" y1="0" x2="36" y2="27" stroke="#e5e7eb" stroke-width="1.5" stroke-dasharray="2 1.2" opacity="0.82"/>
 
-            <g class="yoyo-spin" style="transform-origin: 32px 34px;">
-              <circle cx="32" cy="34" r="20" fill="url(#coreGrad)" stroke="url(#rimGrad)" stroke-width="3"/>
-              <circle cx="32" cy="34" r="14.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-dasharray="7 5"/>
-              <path d="M32 15 A19 19 0 0 1 50 30" fill="none" stroke="#ff7a18" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M32 53 A19 19 0 0 1 14 38" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-              <circle cx="32" cy="34" r="5.5" fill="#11151d" stroke="#e2e8f0" stroke-width="1.6"/>
-              <circle cx="32" cy="34" r="2" fill="#22d3ee"/>
+            <!-- 奥側カップ（斜め後ろにオフセット） -->
+            <g class="yoyo-spin-back" style="transform-origin: 40px 30px;">
+              <circle cx="40" cy="30" r="16.5" fill="#0f172a" stroke="url(#backRimGrad)" stroke-width="3.4"/>
+              <circle cx="40" cy="30" r="11.5" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="1.1" stroke-dasharray="6 5"/>
+              <path d="M40 15 A15 15 0 0 1 54 27" fill="none" stroke="#ff7a18" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+            </g>
+
+            <!-- カップ間のブリッジ（立体感） -->
+            <path d="M31 23 L43 20 L47 41 L35 45 Z" fill="#1e293b" opacity="0.85"/>
+            <line x1="33" y1="26" x2="43" y2="24" stroke="#94a3b8" stroke-width="2.2" opacity="0.7"/>
+            <line x1="35" y1="42" x2="45" y2="39" stroke="#475569" stroke-width="2.2" opacity="0.7"/>
+
+            <!-- 手前側カップ（回転） -->
+            <g class="yoyo-spin-front" style="transform-origin: 26px 37px;">
+              <circle cx="26" cy="37" r="17.5" fill="url(#cupFaceGrad)" stroke="url(#frontRimGrad)" stroke-width="3.6"/>
+              <circle cx="26" cy="37" r="12.5" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.1" stroke-dasharray="7 5"/>
+              <path d="M26 20.5 A16.5 16.5 0 0 1 41.8 33.5" fill="none" stroke="#ff7a18" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M26 53.5 A16.5 16.5 0 0 1 10.2 40.5" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" opacity="0.85"/>
+              <!-- センターキャップ -->
+              <circle cx="26" cy="37" r="5.2" fill="#0d1118" stroke="#e2e8f0" stroke-width="1.5"/>
+              <circle cx="26" cy="37" r="1.9" fill="#22d3ee"/>
             </g>
           </svg>
         </div>
@@ -888,7 +919,8 @@
     const audio = new Audio();
     const $ = id => document.getElementById(id);
     const yoyoIcon = $("yoyoIcon");
-    const yoyoSpin = yoyoIcon.querySelector(".yoyo-spin");
+    const yoyoSpinFront = yoyoIcon.querySelector(".yoyo-spin-front");
+    const yoyoSpinBack = yoyoIcon.querySelector(".yoyo-spin-back");
 
     const DB_NAME = "delay_player_db";
     const STORE_NAME = "tracks";
@@ -902,6 +934,7 @@
     let isWaitingDelay = false;
     let onDelayComplete = null;
     let delayBypassed = false;
+    let abLoopEnabled = false;
 
     let intervalTimer = null;
     let remainingIntervalSec = 0;
@@ -925,7 +958,8 @@
 
     function updateYoyoSpinSpeed(rate) {
       const safeRate = Math.max(0.5, Math.min(1.5, Number.isFinite(rate) ? rate : 1.0));
-      yoyoSpin.style.animationDuration = (0.55 / safeRate).toFixed(3) + "s";
+      yoyoSpinFront.style.animationDuration = (0.55 / safeRate).toFixed(3) + "s";
+      yoyoSpinBack.style.animationDuration = (0.85 / safeRate).toFixed(3) + "s";
     }
 
     function openDb() {
@@ -1079,7 +1113,7 @@
       const limit = clampRepeatCount($("repeatCount").value);
       const interval = clampIntervalSec($("repeatIntervalSec").value);
       const intervalText = interval > 0 ? ` / 間隔 ${interval.toFixed(1)}s` : "";
-      const modeLabel = $("abLoop").checked ? "ABループ" : "曲リピート";
+      const modeLabel = abLoopEnabled ? "ABループ" : "曲リピート";
       if (limit === 0) {
         $("loopInfo").textContent = `${modeLabel}: なし`;
       } else {
@@ -1093,6 +1127,13 @@
       btn.setAttribute("aria-pressed", String(delayBypassed));
       btn.textContent = delayBypassed ? "全遅延解除: ON" : "全遅延解除: OFF";
       $("playBtn").textContent = delayBypassed ? "再生（遅延なし）" : "遅延再生";
+    }
+
+    function updateAbLoopButton() {
+      const btn = $("abLoopBtn");
+      btn.classList.toggle("ab-active", abLoopEnabled);
+      btn.setAttribute("aria-pressed", String(abLoopEnabled));
+      btn.textContent = abLoopEnabled ? "ABループ: ON" : "ABループ: OFF";
     }
 
     function applySpeed() {
@@ -1430,6 +1471,18 @@
       }
     };
 
+    $("abLoopBtn").onclick = () => {
+      abLoopEnabled = !abLoopEnabled;
+      updateAbLoopButton();
+      updateLoopInfo();
+
+      if (abLoopEnabled && !getActiveRegion()) {
+        $("status").textContent = "ABループ: ON（保存済み区間を選択してください）";
+      } else {
+        $("status").textContent = abLoopEnabled ? "ABループ: ON" : "ABループ: OFF";
+      }
+    };
+
     $("repeatCount").onchange = () => {
       $("repeatCount").value = String(clampRepeatCount($("repeatCount").value));
       updateLoopInfo();
@@ -1439,8 +1492,6 @@
       $("repeatIntervalSec").value = String(clampIntervalSec($("repeatIntervalSec").value));
       updateLoopInfo();
     };
-
-    $("abLoop").onchange = updateLoopInfo;
 
     audio.addEventListener("ended", () => {
       syncYoyoIcon(false);
@@ -1515,7 +1566,7 @@
       audio.pause();
       syncYoyoIcon(false);
       const region = getActiveRegion();
-      const startSec = ($("abLoop").checked && region) ? region.inSec : 0;
+      const startSec = (abLoopEnabled && region) ? region.inSec : 0;
       audio.currentTime = startSec;
       applySpeed();
 
@@ -1592,7 +1643,7 @@
       $("posInfo").textContent = "現在位置: " + cur.toFixed(1) + "s";
 
       const region = getActiveRegion();
-      const abActive = $("abLoop").checked && region;
+      const abActive = abLoopEnabled && region;
       if (abActive && Number.isFinite(region.outSec)) {
         const rem = Math.max(0, region.outSec - cur);
         $("remainInfo").textContent = "残り " + rem.toFixed(1) + "s";
@@ -1610,6 +1661,7 @@
     }, 80);
 
     updateBypassButton();
+    updateAbLoopButton();
     updateLoopInfo();
     applySpeed();
     updateDraftInfo();
