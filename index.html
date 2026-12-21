@@ -598,7 +598,53 @@
       gap: 8px;
     }
 
+    .bar-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yoyo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #080a0e;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .yoyo-icon.is-playing {
+      opacity: 1;
+      border-color: rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
+    }
+
+    .yoyo-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .yoyo-spin {
+      animation: yoyoSpin 0.55s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .yoyo-icon.is-playing .yoyo-spin {
+      animation-play-state: running;
+    }
+
+    @keyframes yoyoSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
     .bar-status {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -787,17 +833,45 @@
   <!-- Fixed Transport + Status Bar -->
   <nav class="transport-bar" aria-label="再生コントロールと再生状況">
     <div class="transport-shell">
-      <div class="bar-status">
-        <div class="bar-status-main">
-          <span id="status">待機中</span>
-          <span class="pos-group">
-            <span id="posInfo" class="mono">現在位置: 0.0s</span>
-            <span id="remainInfo" class="mono">残り -.-s</span>
-          </span>
+      <div class="bar-status-row">
+        <div id="yoyoIcon" class="yoyo-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <defs>
+              <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#9aa5b8" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.55"/>
+              </linearGradient>
+              <radialGradient id="coreGrad" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#0b0d12"/>
+                <stop offset="65%" stop-color="#394254"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+              </radialGradient>
+            </defs>
+
+            <line x1="34" y1="0" x2="34" y2="23" stroke="#e5e7eb" stroke-width="1.6" stroke-dasharray="2 1.2" opacity="0.85"/>
+            <ellipse cx="42" cy="37" rx="13" ry="17" transform="rotate(-14 42 37)" fill="#1b202b" stroke="#64748b" stroke-width="1.4"/>
+
+            <g class="yoyo-spin" style="transform-origin: 29px 39px;">
+              <ellipse cx="29" cy="39" rx="15" ry="19" transform="rotate(-14 29 39)" fill="url(#coreGrad)" stroke="url(#rimGrad)" stroke-width="2.6"/>
+              <path d="M21 29 A11 14 -14 0 1 37 32" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+              <path d="M22 48 A11 14 -14 0 1 20 35" fill="none" stroke="#ff7a18" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+              <circle cx="29" cy="39" r="3.4" fill="#0c0d10" stroke="#cbd5e1" stroke-width="1.2"/>
+            </g>
+          </svg>
         </div>
-        <div class="bar-status-sub">
-          <span id="rateInfo" class="mono">実効rate: -</span>
-          <span id="loopInfo" class="mono">ループ: -</span>
+        <div class="bar-status">
+          <div class="bar-status-main">
+            <span id="status">待機中</span>
+            <span class="pos-group">
+              <span id="posInfo" class="mono">現在位置: 0.0s</span>
+              <span id="remainInfo" class="mono">残り -.-s</span>
+            </span>
+          </div>
+          <div class="bar-status-sub">
+            <span id="rateInfo" class="mono">実効rate: -</span>
+            <span id="loopInfo" class="mono">ループ: -</span>
+          </div>
         </div>
       </div>
       <div class="transport-inner">
@@ -811,6 +885,8 @@
   <script>
     const audio = new Audio();
     const $ = id => document.getElementById(id);
+    const yoyoIcon = $("yoyoIcon");
+    const yoyoSpin = yoyoIcon.querySelector(".yoyo-spin");
 
     const DB_NAME = "delay_player_db";
     const STORE_NAME = "tracks";
@@ -840,6 +916,15 @@
     let draftOut = null;
     let regions = [];
     let activeRegionId = null;
+
+    function syncYoyoIcon(playing) {
+      yoyoIcon.classList.toggle("is-playing", playing);
+    }
+
+    function updateYoyoSpinSpeed(rate) {
+      const safeRate = Math.max(0.5, Math.min(1.5, Number.isFinite(rate) ? rate : 1.0));
+      yoyoSpin.style.animationDuration = (0.55 / safeRate).toFixed(3) + "s";
+    }
 
     function openDb() {
       return new Promise((resolve, reject) => {
@@ -953,6 +1038,7 @@
       draftOut = null;
       completedLoopTurns = 0;
       resetLoopTransitionState();
+      syncYoyoIcon(false);
       updateDraftInfo();
       updateLoopInfo();
       loadRegionsForTrack(currentTrackKey);
@@ -1017,6 +1103,7 @@
       if ("preservesPitch" in audio) audio.preservesPitch = p;
       if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = p;
       if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = p;
+      updateYoyoSpinSpeed(r);
       $("rateInfo").textContent = "実効rate: " + audio.playbackRate;
     }
 
@@ -1233,6 +1320,7 @@
 
       remainingDelay = sec;
       isWaitingDelay = true;
+      syncYoyoIcon(false);
       $("status").textContent = `あと ${remainingDelay} 秒...`;
 
       timer = setInterval(() => {
@@ -1255,6 +1343,7 @@
       const limit = clampRepeatCount($("repeatCount").value);
       if (limit <= 0) {
         audio.pause();
+        syncYoyoIcon(false);
         if (Number.isFinite(stopAtEndSec)) audio.currentTime = stopAtEndSec;
         $("status").textContent = "再生終了（リピートなし）";
         return;
@@ -1265,6 +1354,7 @@
 
       if (completedLoopTurns >= limit) {
         audio.pause();
+        syncYoyoIcon(false);
         if (Number.isFinite(stopAtEndSec)) audio.currentTime = stopAtEndSec;
         $("status").textContent = `指定回数（${limit}回）のリピート完了`;
         return;
@@ -1281,6 +1371,7 @@
           $("status").textContent = "再生中";
         } catch (e) {
           isLoopTransitioning = false;
+          syncYoyoIcon(false);
           $("status").textContent = "再生エラー: " + e.message;
         }
       };
@@ -1288,6 +1379,7 @@
       const intervalSec = clampIntervalSec($("repeatIntervalSec").value);
 
       audio.pause();
+      syncYoyoIcon(false);
       if (intervalSec > 0) {
         startIntervalWait(intervalSec, resumeAtTarget);
       } else {
@@ -1299,9 +1391,14 @@
       isWaitingInterval = false;
       pausedDuringInterval = false;
       isLoopTransitioning = false;
+      syncYoyoIcon(!isWaitingDelay);
       if (!isWaitingDelay) {
         $("status").textContent = "再生中";
       }
+    });
+
+    audio.addEventListener("pause", () => {
+      syncYoyoIcon(false);
     });
 
     $("bypassDelayBtn").onclick = () => {
@@ -1344,6 +1441,7 @@
     $("abLoop").onchange = updateLoopInfo;
 
     audio.addEventListener("ended", () => {
+      syncYoyoIcon(false);
       if (isWaitingDelay || isWaitingInterval || pausedDuringInterval || isLoopTransitioning) return;
       const limit = clampRepeatCount($("repeatCount").value);
       if (limit > 0) {
@@ -1413,6 +1511,7 @@
       updateLoopInfo();
 
       audio.pause();
+      syncYoyoIcon(false);
       const region = getActiveRegion();
       const startSec = ($("abLoop").checked && region) ? region.inSec : 0;
       audio.currentTime = startSec;
@@ -1425,6 +1524,7 @@
           applySpeed();
           $("status").textContent = "再生中";
         } catch (e) {
+          syncYoyoIcon(false);
           $("status").textContent = "再生エラー: " + e.message;
         }
       });
@@ -1435,6 +1535,7 @@
         clearInterval(timer);
         timer = null;
         pausedDuringCountdown = true;
+        syncYoyoIcon(false);
         $("status").textContent = `一時停止中（残り ${remainingDelay} 秒）`;
         return;
       }
@@ -1450,6 +1551,7 @@
         clearInterval(intervalTimer);
         intervalTimer = null;
         pausedDuringInterval = true;
+        syncYoyoIcon(false);
         $("status").textContent = `一時停止中（次ループまで ${remainingIntervalSec.toFixed(1)} 秒）`;
         return;
       }
@@ -1479,6 +1581,7 @@
       updateLoopInfo();
       audio.pause();
       audio.currentTime = 0;
+      syncYoyoIcon(false);
       $("status").textContent = "停止中";
     };
 
